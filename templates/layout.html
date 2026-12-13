@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Secure Data Exchange - SPV Forensik</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+       <a class="navbar-brand fw-bold" href="/police">
+            <i class="bi bi-shield-lock-fill text-warning me-2"></i>SDE Visum Forensik
+        </a>
+        <div class="navbar-nav me-auto">
+            <a class="nav-link {% if request.path == '/police' %}active fw-bold text-info{% endif %}" href="/police">
+                1. Portal Kepolisian (Pengirim)
+            </a>
+            <a class="nav-link {% if request.path == '/network' %}active fw-bold text-warning{% endif %}" href="/network">
+                2. Simulator Jaringan (MITM)
+            </a>
+            <a class="nav-link {% if request.path == '/hospital' %}active fw-bold text-success{% endif %}" href="/hospital">
+                3. Portal Rumah Sakit (Penerima)
+            </a>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#keyModal">
+                <i class="bi bi-key-fill me-1"></i>Lihat Kunci Aktif
+            </button>
+            <form action="/regenerate-keys" method="POST" class="d-inline">
+                <button type="submit" class="btn btn-warning btn-sm">
+                    <i class="bi bi-arrow-repeat me-1"></i>Buat Ulang Kunci
+                </button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</div>
+
+<!-- Modal Lihat Kunci -->
+<div class="modal fade" id="keyModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title">Manajemen Kunci Kriptografi Aktif</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-1 fw-bold text-primary">Kunci Simetris AES-128 (Hex - Rahasia Bersama):</p>
+                <input type="text" class="form-control mb-3 font-monospace" value="{{ keys_info.aes_key_hex }}" readonly>
+                
+                <p class="mb-1 fw-bold text-success">Public Key RSA-2048 Kepolisian (Dipegang Rumah Sakit untuk Verifikasi):</p>
+                <textarea class="form-control mb-3 font-monospace" rows="4" readonly>{{ keys_info.public_key }}</textarea>
+
+                <p class="mb-1 fw-bold text-danger">Private Key RSA-2048 Kepolisian (Rahasia Penyidik untuk Tanda Tangan):</p>
+                <textarea class="form-control font-monospace" rows="4" readonly>{{ keys_info.private_key }}</textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

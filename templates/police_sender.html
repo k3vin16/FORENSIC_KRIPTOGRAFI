@@ -1,0 +1,94 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-Send-fill me-2"></i>1. Form Surat Permintaan Visum (SPV)</h5>
+                <span class="badge bg-light text-primary">Pengirim: Kepolisian</span>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label small fw-bold">Nomor Surat SPV</label>
+                            <input type="text" class="form-control form-control-sm" name="id_spv" value="SPV/2026/XI/RESKRIM/047" required>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label small fw-bold">NRP Penyidik</label>
+                            <input type="text" class="form-control form-control-sm" name="nrp_penyidik" value="88091234" required>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold">Nama Penyidik</label>
+                        <input type="text" class="form-control form-control-sm" name="nama_penyidik" value="IPTU Budi Darmawan" required>
+                    </div>
+                    <hr>
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label small fw-bold">NIK Korban</label>
+                            <input type="text" class="form-control form-control-sm" name="nik_korban" value="3577011610060001" required>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label small fw-bold">Nama Lengkap Korban</label>
+                            <input type="text" class="form-control form-control-sm" name="nama_korban" value="Rian Pratama" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label small fw-bold">Tempat, Tgl Lahir</label>
+                            <input type="text" class="form-control form-control-sm" name="ttl_korban" value="Madiun, 12 Mei 1998" required>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label small fw-bold">Jenis Kasus / Pasal</label>
+                            <input type="text" class="form-control form-control-sm" name="jenis_kasus" value="Penganiayaan Berat (Pasal 351 KUHP)" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Kronologi & Permintaan Pemeriksaan</label>
+                        <textarea class="form-control form-control-sm" name="kronologi_singkat" rows="2" required>Korban ditemukan dengan luka benda tumpul di bagian pelipis. Mohon dilakukan pemeriksaan Visum et Repertum.</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-bold">
+                        <i class="bi bi-lock-fill me-1"></i>Enkripsi (AES), Tandatangani (RSA) & Kirim Paket
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        {% if sent %}
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Log Proses Kriptografi di Sisi Pengirim</h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-1 fw-bold text-secondary">1. Data Asli (Plaintext JSON):</p>
+                <pre class="bg-light p-2 border rounded small">{{ plaintext }}</pre>
+
+                <p class="mb-1 fw-bold text-primary">2. Nilai Hash SHA-256 (Segel Integritas):</p>
+                <code class="d-block bg-light p-2 border rounded mb-2 text-break">{{ packet.sender_hash_log }}</code>
+
+                <p class="mb-1 fw-bold text-danger">3. Digital Signature RSA-2048 (Stempel Otentikasi):</p>
+                <textarea class="form-control form-control-sm font-monospace mb-2" rows="2" readonly>{{ packet.signature }}</textarea>
+
+                <p class="mb-1 fw-bold text-success">4. Ciphertext AES-128 CBC (Kerahasiaan Data):</p>
+                <textarea class="form-control form-control-sm font-monospace mb-3" rows="2" readonly>{{ packet.ciphertext }}</textarea>
+
+                <a href="/network" class="btn btn-warning w-100 fw-bold">
+                    Lanjut ke Langkah 2: Pantau Paket di Jaringan &rarr;
+                </a>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-info h-100 d-flex align-items-center justify-content-center text-center p-4">
+            <div>
+                <i class="bi bi-shield-check display-4 d-block mb-2"></i>
+                <h5>Portal Pengiriman Dokumen Forensik</h5>
+                <p class="mb-0">Klik tombol kirim di sebelah kiri untuk membungkus data dengan SHA-256, RSA, dan AES sebelum dikirimkan ke Rumah Sakit.</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "layout.html" %}
+{% block content %}
+<h4 class="mb-3"><i class="bi bi-hdd-network me-2"></i>2. Simulator Lalu Lintas Jaringan (Man-in-the-Middle)</h4>
+
+{% if not packet %}
+<div class="alert alert-warning">
+    Belum ada paket data yang dikirim. Silakan kirim data dari <a href="/police" class="fw-bold">Portal Kepolisian</a> terlebih dahulu.
+</div>
+{% else %}
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-secondary text-white">
+                <h6 class="mb-0">Wujud Paket yang Melintas di Jaringan Internet</h6>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-secondary small py-2">
+                    <strong>Status Saat Ini:</strong> {{ packet.attack_log }}
+                </div>
+                <p class="mb-1 small fw-bold">Ciphertext AES (Isi data tertutup rapat, tidak bisa dibaca penyadap):</p>
+                <textarea class="form-control form-control-sm font-monospace mb-2" rows="3" readonly>{{ packet.ciphertext }}</textarea>
+
+                <p class="mb-1 small fw-bold">Initialization Vector (IV):</p>
+                <input type="text" class="form-control form-control-sm font-monospace mb-2" value="{{ packet.iv }}" readonly>
+
+                <p class="mb-1 small fw-bold">Digital Signature RSA:</p>
+                <textarea class="form-control form-control-sm font-monospace" rows="3" readonly>{{ packet.signature }}</textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm border-danger">
+            <div class="card-header bg-danger text-white">
+                <h6 class="mb-0"><i class="bi bi-bug-fill me-2"></i>Panel Simulasi Pengujian & Sabotase Hacker</h6>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">Pilih skenario di bawah ini untuk menguji apakah sistem Rumah Sakit mampu mendeteksi manipulasi data atau pemalsuan tanda tangan:</p>
+                
+                <form method="POST" class="d-grid gap-2">
+                    <button type="submit" name="scenario" value="normal" class="btn btn-outline-success text-start p-2">
+                        <strong>Opsi A: Jaringan Aman (Normal)</strong><br>
+                        <small>Teruskan paket asli tanpa gangguan apa pun.</small>
+                    </button>
+
+                    <button type="submit" name="scenario" value="modify_data" class="btn btn-outline-danger text-start p-2">
+                        <strong>Opsi B: Sabotase Isi Dokumen (Uji SHA-256)</strong><br>
+                        <small>Ubah nama korban & jenis kasus di tengah jalan tanpa kunci RSA Kepolisian.</small>
+                    </button>
+
+                    <button type="submit" name="scenario" value="fake_signature" class="btn btn-outline-warning text-dark text-start p-2">
+                        <strong>Opsi C: Palsukan Tanda Tangan (Uji RSA)</strong><br>
+                        <small>Tandatangani dokumen menggunakan Kunci Privat RSA Palsu milik Hacker.</small>
+                    </button>
+
+                    <button type="submit" name="scenario" value="corrupt_cipher" class="btn btn-outline-dark text-start p-2">
+                        <strong>Opsi D: Rusak Ciphertext (Uji Dekripsi AES)</strong><br>
+                        <small>Ubah susunan byte terenkripsi hingga data menjadi korup.</small>
+                    </button>
+                </form>
+
+                <hr>
+              <a href="/hospital" class="btn btn-success w-100 fw-bold">
+                    Lanjut ke Langkah 3: Buka & Verifikasi di Rumah Sakit &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

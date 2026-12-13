@@ -1,0 +1,106 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="bi bi-hospital me-2"></i>3. Portal Unit Forensik Rumah Sakit (Penerima)</h4>
+    {% if packet %}
+    <form method="POST">
+        <button type="submit" class="btn btn-success fw-bold shadow-sm">
+            <i class="bi bi-unlock-fill me-1"></i>Dekripsi AES & Verifikasi Tanda Tangan RSA
+        </button>
+    </form>
+    {% endif %}
+</div>
+
+{% if not packet %}
+<div class="alert alert-warning">Belum ada paket SPV yang masuk di jaringan.</div>
+{% elif not result %}
+<div class="alert alert-secondary text-center p-5">
+    <h5>Paket Terenkripsi Diterima dari Jaringan</h5>
+    <p class="text-muted">Kondisi Jaringan: <strong>{{ packet.attack_log }}</strong></p>
+    <p>Klik tombol <strong>"Dekripsi AES & Verifikasi Tanda Tangan RSA"</strong> di pojok kanan atas untuk memeriksa keaslian dokumen.</p>
+</div>
+{% else %}
+
+<!-- 3 Indikator Pemeriksaan Keamanan -->
+<div class="row mb-3 text-center">
+    <div class="col-md-4">
+        <div class="p-3 rounded text-white fw-bold {% if result.aes_ok %}bg-success{% else %}bg-danger{% endif %}">
+            1. Dekripsi AES: {% if result.aes_ok %}BERHASIL{% else %}GAGAL (DATA RUSAK){% endif %}
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="p-3 rounded text-white fw-bold {% if result.hash_match %}bg-success{% else %}bg-danger{% endif %}">
+            2. Integritas SHA-256: {% if result.hash_match %}COCOK (DATA UTUH){% else %}TIDAK COCOK (DIUBAH!){% endif %}
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="p-3 rounded text-white fw-bold {% if result.rsa_ok %}bg-success{% else %}bg-danger{% endif %}">
+            3. Otentikasi RSA: {% if result.rsa_ok %}VALID (SAH POLRI){% else %}TIDAK VALID (DITOLAK!){% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Tabel Perbandingan Hash SHA-256 -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-dark text-white">
+        <h6 class="mb-0">Perbandingan Nilai Hash SHA-256 (Deteksi Perubahan Data)</h6>
+    </div>
+    <div class="card-body">
+        <table class="table table-bordered mb-0 font-monospace small">
+            <tr>
+                <th class="bg-light" style="width: 30%;">Hash Asli Saat Dikirim Kepolisian</th>
+                <td class="text-primary">{{ result.packet.sender_hash_log }}</td>
+            </tr>
+            <tr>
+                <th class="bg-light">Hash Hasil Perhitungan Rumah Sakit</th>
+                <td class="{% if result.hash_match %}text-success fw-bold{% else %}text-danger fw-bold bg-danger-subtle{% endif %}">
+                    {{ result.calculated_hash }}
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<!-- Hasil Dokumen -->
+{% if result.aes_ok and result.rsa_ok and result.hash_match %}
+<div class="card border-success shadow-sm">
+    <div class="card-header bg-success text-white d-flex justify-content-between">
+        <h5 class="mb-0">&#10004; DOKUMEN SPV SAH DAN OTENTIK</h5>
+        <span>Terverifikasi dengan RSA-2048 & SHA-256</span>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Nomor SPV:</strong> {{ result.parsed_data.id_spv }}</p>
+                <p><strong>Penyidik Pengirim:</strong> {{ result.parsed_data.nama_penyidik }} (NRP: {{ result.parsed_data.nrp_penyidik }})</p>
+                <p><strong>Waktu Pengiriman:</strong> {{ result.parsed_data.timestamp }}</p>
+            </div>
+            <div class="col-md-6">
+                <p><strong>Nama Korban:</strong> {{ result.parsed_data.nama_korban }} (NIK: {{ result.parsed_data.nik_korban }})</p>
+                <p><strong>TTL Korban:</strong> {{ result.parsed_data.ttl_korban }}</p>
+                <p><strong>Kategori Kasus:</strong> <span class="badge bg-warning text-dark">{{ result.parsed_data.jenis_kasus }}</span></p>
+            </div>
+        </div>
+        <hr>
+        <p class="mb-1"><strong>Kronologi & Permintaan Medis:</strong></p>
+        <div class="p-3 bg-light rounded border">{{ result.parsed_data.kronologi_singkat }}</div>
+    </div>
+</div>
+{% else %}
+<div class="card border-danger shadow">
+    <div class="card-header bg-danger text-white">
+        <h5 class="mb-0">&#10008; PERINGATAN KEAMANAN: DOKUMEN SPV DITOLAK!</h5>
+    </div>
+    <div class="card-body bg-danger-subtle">
+        <h6 class="text-danger fw-bold">{{ result.error_reason }}</h6>
+        <p class="mb-2 small">Skenario yang terdeteksi: <strong>{{ result.packet.attack_log }}</strong></p>
+        {% if result.decrypted_text %}
+        <p class="mb-1 small fw-bold">Isi Payload Mencurigakan yang Diterima:</p>
+        <pre class="bg-white p-2 border border-danger rounded small">{{ result.decrypted_text }}</pre>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}
