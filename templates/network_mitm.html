@@ -38,24 +38,28 @@
                 <p class="small text-muted">Pilih skenario di bawah ini untuk menguji apakah sistem Rumah Sakit mampu mendeteksi manipulasi data atau pemalsuan tanda tangan:</p>
                 
                 <form method="POST" class="d-grid gap-2">
-                    <button type="submit" name="scenario" value="normal" class="btn btn-outline-success text-start p-2">
+                    <button type="submit" name="scenario" value="normal" aria-pressed="{{ 'true' if packet.attack_scenario == 'normal' else 'false' }}" class="btn btn-outline-success text-start p-2 scenario-option {% if packet.attack_scenario == 'normal' %}is-selected{% endif %}">
                         <strong>Opsi A: Jaringan Aman (Normal)</strong><br>
                         <small>Teruskan paket asli tanpa gangguan apa pun.</small>
+                        {% if packet.attack_scenario == 'normal' %}<span class="badge bg-success ms-2">Sedang dipilih</span>{% endif %}
                     </button>
 
-                    <button type="submit" name="scenario" value="modify_data" class="btn btn-outline-danger text-start p-2">
+                    <button type="submit" name="scenario" value="modify_data" aria-pressed="{{ 'true' if packet.attack_scenario == 'modify_data' else 'false' }}" class="btn btn-outline-danger text-start p-2 scenario-option {% if packet.attack_scenario == 'modify_data' %}is-selected{% endif %}">
                         <strong>Opsi B: Sabotase Isi Dokumen (Uji SHA-256)</strong><br>
                         <small>Ubah nama korban & jenis kasus di tengah jalan tanpa kunci RSA Kepolisian.</small>
+                        {% if packet.attack_scenario == 'modify_data' %}<span class="badge bg-danger ms-2">Sedang dipilih</span>{% endif %}
                     </button>
 
-                    <button type="submit" name="scenario" value="fake_signature" class="btn btn-outline-warning text-dark text-start p-2">
+                    <button type="submit" name="scenario" value="fake_signature" aria-pressed="{{ 'true' if packet.attack_scenario == 'fake_signature' else 'false' }}" class="btn btn-outline-warning text-dark text-start p-2 scenario-option {% if packet.attack_scenario == 'fake_signature' %}is-selected{% endif %}">
                         <strong>Opsi C: Palsukan Tanda Tangan (Uji RSA)</strong><br>
                         <small>Tandatangani dokumen menggunakan Kunci Privat RSA Palsu milik Hacker.</small>
+                        {% if packet.attack_scenario == 'fake_signature' %}<span class="badge bg-warning text-dark ms-2">Sedang dipilih</span>{% endif %}
                     </button>
 
-                    <button type="submit" name="scenario" value="corrupt_cipher" class="btn btn-outline-dark text-start p-2">
+                    <button type="submit" name="scenario" value="corrupt_cipher" aria-pressed="{{ 'true' if packet.attack_scenario == 'corrupt_cipher' else 'false' }}" class="btn btn-outline-dark text-start p-2 scenario-option {% if packet.attack_scenario == 'corrupt_cipher' %}is-selected{% endif %}">
                         <strong>Opsi D: Rusak Ciphertext (Uji Dekripsi AES)</strong><br>
                         <small>Ubah susunan byte terenkripsi hingga data menjadi korup.</small>
+                        {% if packet.attack_scenario == 'corrupt_cipher' %}<span class="badge bg-dark ms-2">Sedang dipilih</span>{% endif %}
                     </button>
                 </form>
 

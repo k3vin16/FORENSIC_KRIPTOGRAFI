@@ -2,9 +2,9 @@
 {% block content %}
 <div class="row">
     <div class="col-md-6 mb-4">
-        <div class="card shadow-sm border-0">
+        <div class="card shadow-sm border-0 doc-form">
             <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="bi bi-Send-fill me-2"></i>1. Form Surat Permintaan Visum (SPV)</h5>
+                <h5 class="mb-0"><i class="bi bi-send-fill me-2"></i>1. Form Surat Permintaan Visum (SPV)</h5>
                 <span class="badge bg-light text-primary">Pengirim: Kepolisian</span>
             </div>
             <div class="card-body">
@@ -12,41 +12,41 @@
                     <div class="row">
                         <div class="col-md-6 mb-2">
                             <label class="form-label small fw-bold">Nomor Surat SPV</label>
-                            <input type="text" class="form-control form-control-sm" name="id_spv" value="SPV/2026/XI/RESKRIM/047" required>
+                            <input type="text" class="form-control form-control-sm" name="id_spv" required>
                         </div>
                         <div class="col-md-6 mb-2">
                             <label class="form-label small fw-bold">NRP Penyidik</label>
-                            <input type="text" class="form-control form-control-sm" name="nrp_penyidik" value="88091234" required>
+                            <input type="text" class="form-control form-control-sm" name="nrp_penyidik" required>
                         </div>
                     </div>
                     <div class="mb-2">
                         <label class="form-label small fw-bold">Nama Penyidik</label>
-                        <input type="text" class="form-control form-control-sm" name="nama_penyidik" value="IPTU Budi Darmawan" required>
+                        <input type="text" class="form-control form-control-sm" name="nama_penyidik" required>
                     </div>
                     <hr>
                     <div class="row">
                         <div class="col-md-6 mb-2">
                             <label class="form-label small fw-bold">NIK Korban</label>
-                            <input type="text" class="form-control form-control-sm" name="nik_korban" value="3577011610060001" required>
+                            <input type="text" class="form-control form-control-sm" name="nik_korban" required>
                         </div>
                         <div class="col-md-6 mb-2">
                             <label class="form-label small fw-bold">Nama Lengkap Korban</label>
-                            <input type="text" class="form-control form-control-sm" name="nama_korban" value="Rian Pratama" required>
+                            <input type="text" class="form-control form-control-sm" name="nama_korban" required>
                         </div>
                     </div>
                     <div class="row">
                         <div class="col-md-6 mb-2">
                             <label class="form-label small fw-bold">Tempat, Tgl Lahir</label>
-                            <input type="text" class="form-control form-control-sm" name="ttl_korban" value="Madiun, 12 Mei 1998" required>
+                            <input type="text" class="form-control form-control-sm" name="ttl_korban" required>
                         </div>
                         <div class="col-md-6 mb-2">
                             <label class="form-label small fw-bold">Jenis Kasus / Pasal</label>
-                            <input type="text" class="form-control form-control-sm" name="jenis_kasus" value="Penganiayaan Berat (Pasal 351 KUHP)" required>
+                            <input type="text" class="form-control form-control-sm" name="jenis_kasus" required>
                         </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-bold">Kronologi & Permintaan Pemeriksaan</label>
-                        <textarea class="form-control form-control-sm" name="kronologi_singkat" rows="2" required>Korban ditemukan dengan luka benda tumpul di bagian pelipis. Mohon dilakukan pemeriksaan Visum et Repertum.</textarea>
+                        <textarea class="form-control form-control-sm" name="kronologi_singkat" rows="2" required></textarea>
                     </div>
                     <button type="submit" class="btn btn-primary w-100 fw-bold">
                         <i class="bi bi-lock-fill me-1"></i>Enkripsi (AES), Tandatangani (RSA) & Kirim Paket

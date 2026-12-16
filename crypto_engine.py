@@ -37,16 +37,18 @@ def generate_all_keys():
     with open(os.path.join(KEYS_DIR, "aes_secret.key"), "wb") as f:
         f.write(aes_key)
 
+
 def get_keys_info():
-    """Membaca kunci untuk ditampilkan di antarmuka web"""
+    """Membaca informasi kunci publik untuk antarmuka web."""
     init_system()
+
     with open(os.path.join(KEYS_DIR, "police_public.pem"), "r") as f:
         pub = f.read()
-    with open(os.path.join(KEYS_DIR, "police_private.pem"), "r") as f:
-        priv = f.read()
-    with open(os.path.join(KEYS_DIR, "aes_secret.key"), "rb") as f:
-        aes_hex = f.read().hex()
-    return {"public_key": pub, "private_key": priv, "aes_key_hex": aes_hex}
+
+    return {
+        "public_key": pub
+    }
+
 
 def create_secure_packet(data_dict):
     """SISI PENGIRIM: Membuat Hash SHA-256, Signature RSA, dan Enkripsi AES"""
@@ -78,7 +80,10 @@ def create_secure_packet(data_dict):
         "signature": signature_b64,
         "sender_hash_log": hash_hex,
         "attack_log": "Normal (Tidak ada intervensi di jaringan)",
-        "tampered_plaintext": None
+        "tampered_plaintext": None,
+        "attack_scenario": "normal",
+        "original_ciphertext": ciphertext_b64,
+        "original_signature": signature_b64
     }
     with open(PACKET_FILE, "w") as f:
         json.dump(packet, f, indent=4)
@@ -97,6 +102,12 @@ def simulate_network_attack(scenario):
     packet = load_packet()
     if not packet:
         return False
+
+    # Kembalikan paket ke kondisi asli dulu agar tiap skenario berdiri sendiri
+    if packet.get("original_ciphertext"):
+        packet["ciphertext"] = packet["original_ciphertext"]
+        packet["signature"] = packet["original_signature"]
+        packet["tampered_plaintext"] = None
 
     with open(os.path.join(KEYS_DIR, "aes_secret.key"), "rb") as f:
         aes_key = f.read()
@@ -139,6 +150,7 @@ def simulate_network_attack(scenario):
         packet["tampered_plaintext"] = None
         packet["attack_log"] = "Skenario 3: Kerusakan Ciphertext di Jaringan (Uji Dekripsi AES)"
 
+    packet["attack_scenario"] = scenario
     with open(PACKET_FILE, "w") as f:
         json.dump(packet, f, indent=4)
     return True
@@ -162,8 +174,24 @@ def verify_and_decrypt_packet():
         "decrypted_text": "",
         "parsed_data": None,
         "calculated_hash": "-",
-        "error_reason": ""
+        "error_reason": "",
+        "original_text": "",
+        "original_data": None,
+        "cipher_diff_bytes": 0
     }
+
+    # 0. DATA PEMBANDING (isi & ciphertext asli sebelum diserang), hanya untuk penjelasan di antarmuka
+    orig_ct = packet.get("original_ciphertext")
+    if orig_ct:
+        a = base64.b64decode(orig_ct)
+        b = base64.b64decode(packet["ciphertext"])
+        result["cipher_diff_bytes"] = sum(1 for x, y in zip(a, b) if x != y) + abs(len(a) - len(b))
+        try:
+            c0 = AES.new(aes_key, AES.MODE_CBC, base64.b64decode(packet["iv"]))
+            result["original_text"] = unpad(c0.decrypt(a), AES.block_size).decode('utf-8')
+            result["original_data"] = json.loads(result["original_text"])
+        except Exception:
+            pass
 
     # 1. PROSES DEKRIPSI AES
     try:

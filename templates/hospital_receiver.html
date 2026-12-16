@@ -63,7 +63,7 @@
 
 <!-- Hasil Dokumen -->
 {% if result.aes_ok and result.rsa_ok and result.hash_match %}
-<div class="card border-success shadow-sm">
+<div class="card border-success shadow-sm result-stamp">
     <div class="card-header bg-success text-white d-flex justify-content-between">
         <h5 class="mb-0">&#10004; DOKUMEN SPV SAH DAN OTENTIK</h5>
         <span>Terverifikasi dengan RSA-2048 & SHA-256</span>
@@ -87,7 +87,7 @@
     </div>
 </div>
 {% else %}
-<div class="card border-danger shadow">
+<div class="card border-danger shadow result-stamp">
     <div class="card-header bg-danger text-white">
         <h5 class="mb-0">&#10008; PERINGATAN KEAMANAN: DOKUMEN SPV DITOLAK!</h5>
     </div>
@@ -101,6 +101,143 @@
     </div>
 </div>
 {% endif %}
+
+{# ================= PENJELASAN HASIL PEMERIKSAAN ================= #}
+{% macro hl(a, b, cls, n=None) -%}
+{%- set m = n or (a|length) -%}
+{%- for ch in a[:m] -%}{%- if b[loop.index0] is defined and b[loop.index0] == ch -%}{{ ch }}{%- else -%}<span class="{{ cls }}">{{ ch }}</span>{%- endif -%}{%- endfor -%}
+{%- endmacro %}
+
+{% set log = result.packet.attack_log %}
+{% set sc = result.packet.attack_scenario or ('modify_data' if 'Skenario 1' in log else ('fake_signature' if 'Skenario 2' in log else ('corrupt_cipher' if 'Skenario 3' in log else 'normal'))) %}
+
+<div class="card shadow-sm border-0 mt-4 analysis {% if sc == 'normal' %}is-ok{% else %}is-bad{% endif %}">
+    <div class="card-header bg-white border-bottom">
+        <h5 class="mb-0 text-dark"><i class="bi bi-clipboard2-pulse-fill me-2"></i>Penjelasan Hasil Pemeriksaan</h5>
+    </div>
+    <div class="card-body">
+
+        {# ---------- Ringkasan status 3 lapis ---------- #}
+        <div class="chain mb-3">
+            <span class="pill {% if result.aes_ok %}ok{% else %}bad{% endif %}"><i class="bi {% if result.aes_ok %}bi-check-circle-fill{% else %}bi-x-circle-fill{% endif %} me-1"></i>AES: {% if result.aes_ok %}lolos{% else %}gagal{% endif %}</span>
+            {% if result.aes_ok %}
+            <span class="pill {% if result.hash_match %}ok{% else %}bad{% endif %}"><i class="bi {% if result.hash_match %}bi-check-circle-fill{% else %}bi-x-circle-fill{% endif %} me-1"></i>SHA-256: {% if result.hash_match %}lolos{% else %}gagal{% endif %}</span>
+            <span class="pill {% if result.rsa_ok %}ok{% else %}bad{% endif %}"><i class="bi {% if result.rsa_ok %}bi-check-circle-fill{% else %}bi-x-circle-fill{% endif %} me-1"></i>RSA: {% if result.rsa_ok %}lolos{% else %}gagal{% endif %}</span>
+            {% else %}
+            <span class="pill skip"><i class="bi bi-dash-circle me-1"></i>SHA-256: tidak bisa diperiksa</span>
+            <span class="pill skip"><i class="bi bi-dash-circle me-1"></i>RSA: tidak bisa diperiksa</span>
+            {% endif %}
+        </div>
+
+        {# ================= NORMAL ================= #}
+        {% if sc == 'normal' %}
+        <p class="why">Ketiga pemeriksaan lolos karena paket tidak diubah selama di jaringan. Ciphertext masih utuh sehingga AES bisa membukanya. Hash yang dihitung rumah sakit sama dengan hash dari kepolisian, jadi isi surat tidak berubah. Tanda tangan juga cocok dengan public key kepolisian, jadi surat memang berasal dari penyidik yang sah.</p>
+        <div class="cmp">
+            <div class="cmp-box asli">
+                <div class="cmp-title">Hash dari Kepolisian</div>
+                <div class="cmp-body font-monospace">{{ result.packet.sender_hash_log }}</div>
+            </div>
+            <div class="cmp-box asli">
+                <div class="cmp-title">Hash hitungan Rumah Sakit</div>
+                <div class="cmp-body font-monospace">{{ result.calculated_hash }}</div>
+            </div>
+        </div>
+
+        {# ================= B: UBAH ISI ================= #}
+        {% elif sc == 'modify_data' %}
+        <h6 class="text-danger mb-2"><i class="bi bi-x-octagon-fill me-1"></i>SHA-256 gagal karena isi surat telah diubah</h6>
+        <p class="why">Saat mengirim, kepolisian menghitung hash dari isi surat sebagai sidik jari dokumen. Penyerang mengubah isi surat di tengah jalan, lalu rumah sakit menghitung ulang hash dari isi yang diterimanya. Perubahan sekecil apa pun menghasilkan hash yang sama sekali berbeda, sehingga kedua nilai tidak cocok dan perubahan terdeteksi. Tanda tangan RSA ikut gagal karena tanda tangan itu dibuat atas hash yang asli, bukan hash isi yang sudah dimanipulasi.</p>
+
+        <p class="fw-bold small mb-2">Perbandingan hash SHA-256 (karakter yang berbeda diberi warna)</p>
+        <div class="cmp mb-3">
+            <div class="cmp-box asli">
+                <div class="cmp-title">Hash asli (dari Kepolisian)</div>
+                <div class="cmp-body font-monospace">{{ hl(result.packet.sender_hash_log, result.calculated_hash, 'hl-ok') }}</div>
+            </div>
+            <div class="cmp-box hack">
+                <div class="cmp-title">Hash isi yang sudah dimanipulasi</div>
+                <div class="cmp-body font-monospace">{{ hl(result.calculated_hash, result.packet.sender_hash_log, 'hl-bad') }}</div>
+            </div>
+        </div>
+
+        {% if result.original_data and result.parsed_data %}
+        <p class="fw-bold small mb-2">Bagian isi surat yang diubah penyerang</p>
+        <div class="table-responsive">
+            <table class="table table-bordered small mb-0">
+                <thead class="table-light"><tr><th style="width:22%">Kolom</th><th>Isi asli</th><th>Isi setelah diserang</th></tr></thead>
+                <tbody>
+                {% for k, v in result.original_data.items() %}
+                    {% if result.parsed_data[k] != v %}
+                    <tr>
+                        <td class="font-monospace">{{ k }}</td>
+                        <td class="text-success">{{ v }}</td>
+                        <td class="text-danger fw-bold">{{ result.parsed_data[k] }}</td>
+                    </tr>
+                    {% endif %}
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        {# ================= C: TANDA TANGAN PALSU ================= #}
+        {% elif sc == 'fake_signature' %}
+        <h6 class="text-danger mb-2"><i class="bi bi-x-octagon-fill me-1"></i>RSA gagal karena tanda tangan bukan dari kepolisian</h6>
+        <p class="why">Isi surat tidak diubah, jadi SHA-256 masih cocok. Namun tanda tangan digital pada paket dibuat memakai kunci privat milik penyerang, bukan kunci privat penyidik. Rumah sakit memeriksa tanda tangan dengan public key kepolisian, dan hasilnya tidak cocok. Artinya, isi surat utuh tetapi pengirimnya tidak bisa dipastikan sah, sehingga surat ditolak.</p>
+
+        <p class="fw-bold small mb-2">Perbandingan tanda tangan digital RSA</p>
+        <div class="cmp mb-3">
+            <div class="cmp-box asli">
+                <div class="cmp-title">Tanda tangan asli (kunci privat Kepolisian)</div>
+                <div class="cmp-body font-monospace">{% if result.packet.original_signature %}{{ result.packet.original_signature }}{% else %}Tidak tersimpan pada paket lama. Kirim ulang paket dari Portal Kepolisian.{% endif %}</div>
+            </div>
+            <div class="cmp-box hack">
+                <div class="cmp-title">Tanda tangan di paket (kunci privat Hacker)</div>
+                <div class="cmp-body font-monospace">{{ result.packet.signature }}</div>
+            </div>
+        </div>
+
+        <p class="fw-bold small mb-2">Hash isi surat tetap sama</p>
+        <div class="cmp">
+            <div class="cmp-box asli">
+                <div class="cmp-title">Hash dari Kepolisian</div>
+                <div class="cmp-body font-monospace">{{ result.packet.sender_hash_log }}</div>
+            </div>
+            <div class="cmp-box asli">
+                <div class="cmp-title">Hash hitungan Rumah Sakit (cocok)</div>
+                <div class="cmp-body font-monospace">{{ result.calculated_hash }}</div>
+            </div>
+        </div>
+
+        {# ================= D: CIPHERTEXT RUSAK ================= #}
+        {% elif sc == 'corrupt_cipher' %}
+        <h6 class="text-danger mb-2"><i class="bi bi-x-octagon-fill me-1"></i>AES gagal karena ciphertext rusak di jaringan</h6>
+        <p class="why">Penyerang membalik byte pertama pada ciphertext. Pada mode CBC, perubahan itu merusak blok data yang bersangkutan, sehingga hasil dekripsi menjadi karakter acak yang tidak bisa dibaca sebagai surat. Karena tidak ada isi surat yang bisa dihitung, pemeriksaan SHA-256 dan tanda tangan RSA tidak dapat dilanjutkan dan paket ditolak sejak tahap pertama.</p>
+
+        {% if result.error_reason %}
+        <p class="small mb-3"><strong>Pesan sistem:</strong> <code class="text-danger">{{ result.error_reason }}</code></p>
+        {% endif %}
+
+        {% if result.packet.original_ciphertext %}
+        <p class="fw-bold small mb-2">Perbandingan ciphertext (60 karakter pertama, yang berbeda diberi warna)</p>
+        <div class="cmp mb-2">
+            <div class="cmp-box asli">
+                <div class="cmp-title">Ciphertext asli</div>
+                <div class="cmp-body font-monospace">{{ hl(result.packet.original_ciphertext, result.packet.ciphertext, 'hl-ok', 60) }}&hellip;</div>
+            </div>
+            <div class="cmp-box hack">
+                <div class="cmp-title">Ciphertext setelah dirusak</div>
+                <div class="cmp-body font-monospace">{{ hl(result.packet.ciphertext, result.packet.original_ciphertext, 'hl-bad', 60) }}&hellip;</div>
+            </div>
+        </div>
+        <p class="small text-muted mb-0">Jumlah byte yang berbeda dari aslinya: <strong>{{ result.cipher_diff_bytes }}</strong></p>
+        {% else %}
+        <p class="small text-muted mb-0">Ciphertext asli tidak tersimpan pada paket lama. Kirim ulang paket dari Portal Kepolisian untuk melihat perbandingannya.</p>
+        {% endif %}
+        {% endif %}
+
+    </div>
+</div>
 
 {% endif %}
 {% endblock %}
