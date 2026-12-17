@@ -7,8 +7,15 @@ from Crypto.Signature import pkcs1_15
 from Crypto.Hash import SHA256
 from Crypto.Util.Padding import pad, unpad
 
-KEYS_DIR = "keys"
-NETWORK_DIR = "network"
+# Gunakan /tmp jika berjalan di Vercel agar tidak error Read-Only File System
+if os.environ.get("VERCEL"):
+    BASE_TMP = "/tmp"
+    KEYS_DIR = os.path.join(BASE_TMP, "keys")
+    NETWORK_DIR = os.path.join(BASE_TMP, "network")
+else:
+    KEYS_DIR = "keys"
+    NETWORK_DIR = "network"
+
 PACKET_FILE = os.path.join(NETWORK_DIR, "packet_in_transit.json")
 
 def init_system():
